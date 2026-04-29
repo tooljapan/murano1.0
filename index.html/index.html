@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GW案件｜案件管理ダッシュボード</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@800;900&family=Noto+Sans+JP:wght@400;700;900&display=swap');
+        
+        :root {
+            --vivid-red: #FF0000;
+            --dark-bg: #05080c;
+            --card-bg: #12161f;
+        }
+
+        body {
+            font-family: "UD Digi Kyokasho N-R", "UD デジタル 教科書体 N-R", "Noto Sans JP", sans-serif;
+            background-color: var(--dark-bg);
+            color: #f1f5f9;
+            line-height: 1.6;
+            letter-spacing: 0.03em;
+        }
+
+        .font-brand { font-family: 'Montserrat', sans-serif; }
+
+        .glass-card {
+            background: var(--card-bg);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 4px;
+            transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+        }
+
+        .glass-card:hover {
+            border-color: var(--vivid-red);
+            box-shadow: 0 0 30px rgba(255, 0, 0, 0.2);
+        }
+
+        /* 動画サムネイル */
+        .video-thumbnail-container {
+            position: relative;
+            width: 100%;
+            aspect-ratio: 16 / 9;
+            overflow: hidden;
+            border-radius: 8px;
+            cursor: pointer;
+            background-color: #000;
+        }
+        
+        .video-thumbnail-container img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            transition: transform 0.5s ease, opacity 0.3s ease;
+            opacity: 0.8;
+        }
+
+        .video-thumbnail-container:hover img {
+            transform: scale(1.05);
+            opacity: 0.6;
+        }
+
+        .play-button-overlay {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 80px;
+            height: 80px;
+            background: rgba(255, 0, 0, 0.9);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 30px;
+            box-shadow: 0 0 30px rgba(255, 0, 0, 0.5);
+            z-index: 10;
+        }
+
+        .tab-btn {
+            color: #94a3b8;
+            border-bottom: 3px solid transparent;
+            font-weight: 900;
+            transition: all 0.3s;
+            cursor: pointer;
+            padding-bottom: 0.75rem;
+        }
+        .tab-btn.active {
+            color: var(--vivid-red);
+            border-bottom-color: var(--vivid-red);
+        }
+
+        .id-label {
+            font-family: 'Montserrat', sans-serif;
+            font-size: 0.7rem;
+            color: #64748b;
+            font-weight: bold;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            padding: 1px 8px;
+        }
+
+        .btn-access {
+            background: linear-gradient(45deg, #dc2626, #ef4444);
+            color: white;
+            font-weight: 900;
+            letter-spacing: 0.1em;
+            transition: all 0.3s;
+        }
+        .btn-access:hover {
+            filter: brightness(1.1);
+            box-shadow: 0 5px 15px rgba(220, 38, 38, 0.4);
+        }
+
+        /* 決済セクション */
+        .payment-section {
+            background: linear-gradient(135deg, #1a1f2e 0%, #12161f 100%);
+            border: 2px solid var(--vivid-red);
+            position: relative;
+            overflow: hidden;
+        }
+        .payment-section::before {
+            content: 'SPECIAL SUPPORT';
+            position: absolute;
+            top: -10px;
+            right: -20px;
+            font-size: 60px;
+            font-weight: 900;
+            color: rgba(255, 0, 0, 0.03);
+            font-family: 'Montserrat', sans-serif;
+            font-style: italic;
+            pointer-events: none;
+        }
+
+        .animate-reveal { animation: reveal 0.5s ease-out forwards; }
+        @keyframes reveal { from { opacity: 0; transform: translateY(15px); } to { opacity: 1; transform: translateY(0); } }
+
+        .hidden { display: none !important; }
+        ::-webkit-scrollbar { width: 5px; }
+        ::-webkit-scrollbar-thumb { background: #334155; }
+    </style>
+</head>
+<body class="min-h-screen pb-20">
+
+    <!-- Navigation -->
+    <nav class="sticky top-0 z-50 bg-black/80 backdrop-blur-xl border-b border-white/5 px-6 py-5">
+        <div class="max-w-7xl mx-auto flex justify-between items-center">
+            <div class="flex items-center gap-3">
+                <div class="bg-red-600 p-2 rounded-sm shadow-[0_0_15px_rgba(255,0,0,0.4)]">
+                    <i class="fas fa-bolt text-white text-xs"></i>
+                </div>
+                <span class="text-xl font-black italic tracking-tighter font-brand text-white uppercase">
+                    GW <span class="text-red-600">SPECIAL</span>
+                </span>
+            </div>
+            <div class="hidden md:flex items-center gap-6 text-[10px] font-black text-slate-500 uppercase tracking-widest">
+                <span>Phase: Immediate Profit</span>
+                <span class="w-1.5 h-1.5 bg-red-600 rounded-full animate-ping"></span>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Header -->
+    <header class="py-16 md:py-24 px-6 text-center">
+        <div class="max-w-3xl mx-auto">
+            <h1 class="text-5xl md:text-7xl font-black mb-8 tracking-tighter italic leading-tight text-white">
+                GW案件
+            </h1>
+            <p class="text-slate-400 text-sm md:text-lg max-w-xl mx-auto leading-relaxed font-bold">
+                ドキュメント「シンプル資金づくり」の全案件を整理しました。<br>
+                まずは下記の解説動画を視聴し、リストから案件を選んで着手してください。
+            </p>
+        </div>
+    </header>
+
+    <main class="max-w-7xl mx-auto px-6">
+        
+        <!-- Explanation Video & List Section -->
+        <div class="mb-20 animate-reveal">
+            <div class="glass-card p-6 md:p-10 border-t-4 border-red-600">
+                <div class="flex items-center gap-3 mb-6">
+                    <i class="fas fa-play-circle text-red-600 text-2xl"></i>
+                    <h2 class="text-xl font-black uppercase tracking-widest text-white">解説チュートリアル</h2>
+                </div>
+                
+                <!-- サムネイルリンク -->
+                <a href="https://youtu.be/nd-pbrzVDCo" target="_blank" class="block video-thumbnail-container shadow-2xl">
+                    <img src="https://img.youtube.com/vi/nd-pbrzVDCo/maxresdefault.jpg" alt="YouTube 解説動画">
+                    <div class="play-button-overlay">
+                        <i class="fas fa-play ml-1"></i>
+                    </div>
+                </a>
+
+                <!-- 動画下の案内とリンクボタン -->
+                <div class="mt-8 p-6 bg-white/5 rounded border border-white/10 flex flex-col gap-6">
+                    <p class="text-xs md:text-sm text-slate-400 leading-relaxed italic text-center md:text-left">
+                        ※この動画では、各案件の進め方や「最短で収益を確定させるコツ」を解説しています。<br class="hidden md:block">
+                        視聴後は、以下のボタンから案件リストを開いて詳細を確認してください。
+                    </p>
+                    <div class="flex flex-col md:flex-row justify-center md:justify-end gap-4">
+                        <a href="https://youtu.be/nd-pbrzVDCo" target="_blank" class="px-8 py-3 bg-white/5 hover:bg-white/10 text-white border border-white/10 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-2">
+                            <i class="fab fa-youtube text-red-600"></i> YouTubeで再生
+                        </a>
+                        <a href="https://docs.google.com/document/d/18XPvUbAuLPniGEQCvg835rCPxAsIO130R36RoU3fYvA/edit?usp=sharing" target="_blank" class="px-8 py-3 bg-red-600 hover:bg-red-700 text-white rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-2 shadow-lg shadow-red-600/20">
+                            <i class="fas fa-list-ul"></i> 案件リストを確認する
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Filter Tabs -->
+        <div class="flex flex-wrap justify-center gap-8 md:gap-16 mb-16 border-b border-white/5" id="tabContainer">
+            <button onclick="filterGenre('all')" class="tab-btn active text-xs md:text-sm uppercase tracking-widest">すべて</button>
+            <button onclick="filterGenre('house')" class="tab-btn text-xs md:text-sm uppercase tracking-widest">住まい・インフラ</button>
+            <button onclick="filterGenre('bank')" class="tab-btn text-xs md:text-sm uppercase tracking-widest">銀行・口座</button>
+            <button onclick="filterGenre('monitor')" class="tab-btn text-xs md:text-sm uppercase tracking-widest">美容・モニター</button>
+        </div>
+
+        <!-- Case Grid -->
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 mb-20" id="caseGrid">
+            <!-- JSにて動的に生成されます -->
+        </div>
+
+        <!-- 決済リンクセクション -->
+        <section class="payment-section p-10 md:p-16 rounded-2xl text-center shadow-2xl border-2 border-red-600 animate-reveal">
+            <h2 class="text-xl md:text-2xl font-black mb-8 text-white leading-relaxed">
+                『個別LINEで30,000円報酬確定まで徹底サポート「村野案件ナビ」』
+            </h2>
+            
+            <div class="space-y-8">
+                <a href="https://pay.peraichi.com/paylink/p1whfe0zga8" target="_blank" class="inline-block px-12 py-6 bg-red-600 hover:bg-red-700 text-white rounded-lg font-black text-lg md:text-xl shadow-[0_0_20px_rgba(255,0,0,0.4)] transition-all hover:scale-105 active:scale-95 uppercase tracking-widest">
+                    サポートを申し込む <i class="fas fa-chevron-right ml-2"></i>
+                </a>
+                
+                <div class="pt-4">
+                    <p class="text-sm md:text-base font-bold text-red-500">
+                        「決済完了後、購入者氏名をLINEで教えてください」
+                    </p>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <footer class="mt-32 py-20 border-t border-white/5 text-center px-6 opacity-40 text-slate-500">
+        <div class="max-w-7xl mx-auto">
+            <div class="text-2xl font-black italic tracking-tighter mb-4 font-brand uppercase text-white">GW Strategy</div>
+            <p class="text-[9px] font-bold uppercase tracking-[0.5em] italic">© 2026 Profit Hub Project. All Rights Reserved.</p>
+        </div>
+    </footer>
+
+    <script>
+        const cases = [
+            /* 住まい・インフラ */
+            { id: '161501', genre: 'house', title: '持ち家売却' },
+            { id: '161354', genre: 'house', title: '持ち家計画' },
+            { id: '161251', genre: 'house', title: '持ち家リフォーム' },
+            { id: '159243', genre: 'house', title: 'ヒカーク' },
+            { id: '123283', genre: 'house', title: 'リショップナビ' },
+            { id: '157680', genre: 'house', title: '楽天でんき' },
+            { id: '159244', genre: 'house', title: 'ANAでんき' },
+            { id: '157379', genre: 'house', title: 'JAPAN電力' },
+            { id: '143041', genre: 'house', title: 'モバレコAir' },
+            { id: '154905', genre: 'house', title: 'So-net光' },
+            { id: '133376', genre: 'house', title: 'auひかり（ソネット）' },
+            { id: '156762', genre: 'house', title: 'ソフトバンク光' },
+            { id: '160594', genre: 'house', title: 'auひかり（アウンカンパニー）' },
+            { id: '141162', genre: 'house', title: 'NURO光' },
+
+            /* 銀行・口座 */
+            { id: '102667', genre: 'bank', title: '楽天銀行' },
+            { id: '161275', genre: 'bank', title: '東京スター銀行' },
+            { id: '160628', genre: 'bank', title: 'みずほ銀行' },
+            { id: '158897', genre: 'bank', title: '三菱UFJ銀行' },
+            { id: '155058', genre: 'bank', title: '三井住友銀行Olive' },
+            { id: '161189', genre: 'bank', title: '三井住友銀行Olive（こども）' },
+            { id: '142953', genre: 'bank', title: 'GMOあおぞらネット銀行法人口座' },
+            { id: '160005', genre: 'bank', title: '三井住友銀行法入口座（Trunk）' },
+
+            /* 美容・モニター・ライフ */
+            { id: '146559', genre: 'monitor', title: 'ヴィーナスウォーカー（女性）' },
+            { id: '156850', genre: 'monitor', title: 'ポケットリサーチ（男性）' },
+            { id: '160543', genre: 'monitor', title: '美トリモニター（女性）' },
+            { id: '159353', genre: 'monitor', title: 'スマモニ（女性）※セルフバック' },
+            { id: '161456', genre: 'monitor', title: 'ピラティス体験（女性）' },
+            { id: '150595', genre: 'monitor', title: 'ハナユメ来店' }
+        ];
+
+        let currentFilter = 'all';
+
+        function filterGenre(genre) {
+            currentFilter = genre;
+            const tabs = document.querySelectorAll('.tab-btn');
+            tabs.forEach(tab => {
+                const text = tab.innerText.toLowerCase();
+                tab.classList.remove('active');
+                if (genre === 'all' && text === 'すべて') tab.classList.add('active');
+                else if (genre === 'house' && text === '住まい・インフラ') tab.classList.add('active');
+                else if (genre === 'bank' && text === '銀行・口座') tab.classList.add('active');
+                else if (genre === 'monitor' && text === '美容・モニター') tab.classList.add('active');
+            });
+            render();
+        }
+
+        function render() {
+            const grid = document.getElementById('caseGrid');
+            grid.innerHTML = '';
+
+            const filtered = currentFilter === 'all' ? cases : cases.filter(c => c.genre === currentFilter);
+
+            filtered.forEach((item, index) => {
+                const url = `https://pc.moppy.jp/entry/invite.php?invite=8RvBe1c7&s_id=${item.id}`;
+                const card = `
+                    <div class="glass-card p-8 md:p-10 flex flex-col h-full animate-reveal" style="animation-delay: ${index * 0.04}s">
+                        <div class="flex justify-between items-start mb-6">
+                            <span class="id-label">s_id: ${item.id}</span>
+                            <div class="w-1.5 h-1.5 bg-red-600 rounded-full animate-pulse shadow-[0_0_8px_#FF0000]"></div>
+                        </div>
+                        
+                        <h3 class="text-xl md:text-2xl font-black mb-10 leading-tight text-white">${item.title}</h3>
+                        
+                        <div class="mt-auto">
+                            <a href="${url}" target="_blank" class="btn-access block w-full py-5 text-center rounded-sm font-black text-sm md:text-base uppercase tracking-[0.2em] transition-all shadow-lg active:scale-95">
+                                案件詳細を開く <i class="fas fa-external-link-alt ml-2 text-[10px] opacity-70"></i>
+                            </a>
+                        </div>
+                    </div>
+                `;
+                grid.insertAdjacentHTML('beforeend', card);
+            });
+        }
+
+        render();
+    </script>
+</body>
+</html>
